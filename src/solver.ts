@@ -150,9 +150,14 @@ export function solveSteady(p: Params): Result {
   const t = new Float64Array(nx * ny).fill(p.initial);
   for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) if (isFixed(p, x, y)) t[y * nx + x] = p.ambient;
 
-  let iter = 0, err = Infinity;
-  for (; iter < 100000 && err > 1e-6; iter++) {
-    err = 0;
+  // Judge convergence from the discrete equation residual, not only the
+  // size of the last temperature update. A small update can hide a remaining
+  // equation imbalance, especially with over-relaxation.
+  const residualTolerance = 1e-7;
+  const maxIterations = 100000;
+  const omega = 1.85;
+  let iter = 0, maxResidual = Infinity;
+  for (; iter < maxIterations && maxResidual > residualTolerance; iter++) {
     for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) {
       if (isFixed(p, x, y)) continue;
       const i = y * nx + x, c = coefficients(p, x, y);
@@ -163,14 +168,24 @@ export function solveSteady(p: Params): Result {
       if (x < nx - 1) rhs += c.gR * t[i + 1];
       if (y > 0) rhs += c.gU * t[i - nx];
       if (y < ny - 1) rhs += c.gD * t[i + nx];
-      // Successive over-relaxation accelerates the slowly converging low-frequency
-      // error modes of plain Gauss-Seidel on 2D diffusion grids.
-      const omega = 1.85;
+      // Successive over-relaxation accelerates low-frequency error modes.
       const gaussSeidelValue = rhs / c.sum;
       t[i] = old + omega * (gaussSeidelValue - old);
-      err = Math.max(err, Math.abs(t[i] - old));
+    }
+
+    maxResidual = 0;
+    for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) {
+      if (isFixed(p, x, y)) continue;
+      const i = y * nx + x, c = coefficients(p, x, y);
+      if (c.sum === 0) continue;
+      let rhs = c.rhs + source(p, x, y) * c.v;
+      if (x > 0) rhs += c.gL * t[i - 1];
+      if (x < nx - 1) rhs += c.gR * t[i + 1];
+      if (y > 0) rhs += c.gU * t[i - nx];
+      if (y < ny - 1) rhs += c.gD * t[i + nx];
+      maxResidual = Math.max(maxResidual, Math.abs(rhs - c.sum * t[i]) / c.sum);
     }
   }
-  if (err > 1e-6) throw new Error('정상상태 해석이 수렴하지 않았습니다. 반복 횟수 한도에 도달했습니다. 격자 또는 입력 조건을 조정하십시오.');
-  return stats(t, p, iter + 1, 0);
+  if (maxResidual > residualTolerance) throw new Error('정상상태 해석이 수렴하지 않았습니다. 반복 횟수 한도에 도달했습니다. 격자 또는 입력 조건을 조정하십시오.');
+  return stats(t, p, iter, 0);
 }
