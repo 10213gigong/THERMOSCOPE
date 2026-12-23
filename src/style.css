@@ -2,3 +2,12 @@
 .profile-chart{margin:8px 0 18px;padding:14px 14px 8px;background:#0c1625;border:1px solid #27364a;border-radius:8px}.profile-heading{display:flex;justify-content:space-between;gap:12px;align-items:center;color:#dce6f2;font-size:11px}.profile-heading span{font:9px 'DM Mono',monospace;color:#8192a8}.profile-chart svg{display:block;width:100%;height:auto;margin-top:8px;overflow:visible}.chart-axis{stroke:#607188;stroke-width:1}.chart-grid{stroke:#29394d;stroke-width:1;stroke-dasharray:4 4}.profile-line{fill:none;stroke:#55d9c4;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}.profile-point{fill:#ffae73;stroke:#fff0df;stroke-width:1.5}.chart-label{fill:#91a2b8;font:9px 'DM Mono',monospace}@media(max-width:560px){.profile-heading{font-size:10px}.profile-heading span{font-size:8px}}
 .run.cancel{background:#743843;color:#fff}.run.cancel:hover{background:#914653}.workload{margin-top:16px;padding:11px 12px;border:1px solid #2c4051;border-radius:7px;background:#0c1725;display:grid;grid-template-columns:1fr auto;gap:5px 10px}.workload span{color:#8fa2b8;font-size:10px}.workload strong{color:#62d9c7;font:500 12px 'DM Mono',monospace}.workload small{grid-column:1/-1;color:#687f98;font-size:9px;letter-spacing:0;line-height:1.5}
 .progress-panel{margin-top:14px;padding:12px;border:1px solid #2d4854;border-radius:7px;background:#0c1725}.progress-top,.progress-bottom{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:10px;color:#9aabc0}.progress-top strong,.progress-bottom strong{font:500 11px 'DM Mono',monospace;color:#63ddca}.progress-track{height:7px;background:#26364a;border-radius:8px;overflow:hidden;margin:10px 0}.progress-track>div{height:100%;background:linear-gradient(90deg,#39a99d,#6ce4d2);border-radius:8px;transition:width .2s}.progress-panel>small{display:block;margin-top:8px;color:#73869d;font-size:9px;letter-spacing:0;line-height:1.5}
+
+/* 정상상태 수렴 실패 안내 */
+.convergence-help{margin-top:12px;padding:16px;border:1px solid #d6a34a;border-radius:12px;background:rgba(214,163,74,.08);font-size:13px;line-height:1.65}
+.convergence-help h3{margin:0 0 8px;font-size:15px}
+.convergence-help p{margin:7px 0}
+.convergence-help ol{margin:8px 0;padding-left:20px}
+.convergence-help li{margin:7px 0}
+.convergence-help .convergence-tip{padding:9px 10px;border-radius:8px;background:rgba(214,163,74,.12)}
+.convergence-help .convergence-caution{font-size:12px;opacity:.82}
