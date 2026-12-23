@@ -231,18 +231,24 @@ export function solveSteady(p: Params, options: SteadyOptions = {}, onProgress?:
   // A micro-kelvin residual is unnecessarily strict for this engineering
   // preview and caused long CPU-bound runs on ordinary devices.
   const residualTolerance = options.residualTolerance ?? 1e-8;
-  const maxIterations = options.maxIterations ?? 500000;
+  const maxIterations = options.maxIterations ?? 50000;
   if (!Number.isFinite(residualTolerance) || residualTolerance < 1e-10 || residualTolerance > 1e-3)
     throw new Error('수렴 허용 오차는 1e-10~1e-3 범위여야 합니다.');
   if (!Number.isInteger(maxIterations) || maxIterations < 100 || maxIterations > 500000)
     throw new Error('최대 반복 횟수는 100~500000 범위의 정수여야 합니다.');
   const residualCheckInterval = 10;
-  const omega = 1.5;
+  // For linear models, conductances do not change during iteration. Cache them
+  // once instead of recalculating material and face properties for every cell.
+  const cacheCoefficients = !p.radiation && (p.temperatureCoefficient ?? 0) === 0;
+  const coefficientCache = cacheCoefficients
+    ? Array.from({ length: nx * ny }, (_, i) => coefficients(p, i % nx, Math.floor(i / nx)))
+    : null;
+  const omega = 1.7;
   let iter = 0, maxResidual = Infinity;
   for (; iter < maxIterations && maxResidual > residualTolerance; iter++) {
     for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) {
       if (isFixed(p, x, y)) continue;
-      const i = y * nx + x, c = coefficients(p, x, y, t);
+      const i = y * nx + x, c = coefficientCache?.[i] ?? coefficients(p, x, y, t);
       if (c.sum === 0) continue;
       const old = t[i];
       let rhs = c.rhs + source(p, x, y) * c.v;
@@ -260,7 +266,7 @@ export function solveSteady(p: Params, options: SteadyOptions = {}, onProgress?:
     maxResidual = 0;
     for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) {
       if (isFixed(p, x, y)) continue;
-      const i = y * nx + x, c = coefficients(p, x, y, t);
+      const i = y * nx + x, c = coefficientCache?.[i] ?? coefficients(p, x, y, t);
       if (c.sum === 0) continue;
       let rhs = c.rhs + source(p, x, y) * c.v;
       if (x > 0) rhs += c.gL * t[i - 1];
