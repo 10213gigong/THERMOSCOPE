@@ -150,7 +150,7 @@ export function solveSteady(p: Params): Result {
   for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) if (isFixed(p, x, y)) t[y * nx + x] = p.ambient;
 
   let iter = 0, err = Infinity;
-  for (; iter < 30000 && err > 1e-5; iter++) {
+  for (; iter < 100000 && err > 1e-6; iter++) {
     err = 0;
     for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) {
       if (isFixed(p, x, y)) continue;
@@ -166,6 +166,6 @@ export function solveSteady(p: Params): Result {
       err = Math.max(err, Math.abs(t[i] - old));
     }
   }
-  if (err > 1e-3) throw new Error('정상상태 해석이 수렴하지 않았습니다. 격자 또는 입력 조건을 조정하십시오.');
+  if (err > 1e-6) throw new Error('정상상태 해석이 수렴하지 않았습니다. 반복 횟수 한도에 도달했습니다. 격자 또는 입력 조건을 조정하십시오.');
   return stats(t, p, iter + 1, 0);
 }
