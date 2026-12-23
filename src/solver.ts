@@ -163,7 +163,11 @@ export function solveSteady(p: Params): Result {
       if (x < nx - 1) rhs += c.gR * t[i + 1];
       if (y > 0) rhs += c.gU * t[i - nx];
       if (y < ny - 1) rhs += c.gD * t[i + nx];
-      t[i] = rhs / c.sum;
+      // Successive over-relaxation accelerates the slowly converging low-frequency
+      // error modes of plain Gauss-Seidel on 2D diffusion grids.
+      const omega = 1.85;
+      const gaussSeidelValue = rhs / c.sum;
+      t[i] = old + omega * (gaussSeidelValue - old);
       err = Math.max(err, Math.abs(t[i] - old));
     }
   }
