@@ -71,7 +71,7 @@ describe('advanced heat transfer models',()=>{
   const r=solveSteady({...base,edge:2,temperatureCoefficient:.001});
   expect(r.field.every(Number.isFinite)).toBe(true);
   expect(r.max).toBeGreaterThan(base.ambient);
-,30000 });
+ },30000);
  it('applies prescribed fluid advection in transient mode',()=>{
   const still=solve({...base,edge:2,steps:100});
   const moving=solve({...base,edge:2,steps:100,fluidVelocityX:.5});
