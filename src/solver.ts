@@ -158,7 +158,9 @@ function stats(field: Float64Array, p: Params, iterations: number, time: number)
   };
 }
 
-export function solve(p: Params): Result {
+export type SolverProgress = { completed: number; total: number; residual?: number };
+
+export function solve(p: Params, onProgress?: (progress: SolverProgress) => void): Result {
   validate(p);
   const { nx, ny, rho, cp, dt, steps } = p;
   // Float64 avoids rounding away small temperature increments during time integration.
@@ -173,6 +175,7 @@ export function solve(p: Params): Result {
   const stable = maxRate > 0 ? 0.9 / maxRate : Infinity;
   if (dt > stable) throw new Error('시간 간격이 불안정합니다. 현재 조건에서 Δt를 ' + stable.toExponential(3) + '초 이하로 낮추십시오.');
 
+  const progressInterval = Math.max(1, Math.floor(steps / 100));
   for (let n = 0; n < steps; n++) {
     for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) {
       const i = y * nx + x;
@@ -207,13 +210,14 @@ export function solve(p: Params): Result {
       b[i] = t + dt * flux / (cap * c.v);
     }
     [a, b] = [b, a];
+    if (onProgress && ((n + 1) % progressInterval === 0 || n + 1 === steps)) onProgress({ completed: n + 1, total: steps });
   }
   return stats(a, p, steps, steps * dt);
 }
 
 export type SteadyOptions = { maxIterations?: number; residualTolerance?: number };
 
-export function solveSteady(p: Params, options: SteadyOptions = {}): Result {
+export function solveSteady(p: Params, options: SteadyOptions = {}, onProgress?: (progress: SolverProgress) => void): Result {
   validate(p);
   if (p.edge === 0 && !p.radiation) throw new Error('모든 경계가 단열이면 열이 빠져나갈 경로가 없어 정상상태 해가 유일하게 정해지지 않습니다. 온도 고정·대류·복사 경계를 선택하십시오.');
   const { nx, ny } = p;
@@ -265,6 +269,7 @@ export function solveSteady(p: Params, options: SteadyOptions = {}): Result {
       if (y < ny - 1) rhs += c.gD * t[i + nx];
       maxResidual = Math.max(maxResidual, Math.abs(rhs - c.sum * t[i]) / c.sum);
     }
+    onProgress?.({ completed: iter + 1, total: maxIterations, residual: maxResidual });
   }
   if (maxResidual > residualTolerance) throw new Error('정상상태 해석이 수렴하지 않았습니다. 반복 횟수 한도에 도달했습니다. 격자 또는 입력 조건을 조정하십시오.');
   return stats(t, p, iter, 0);
