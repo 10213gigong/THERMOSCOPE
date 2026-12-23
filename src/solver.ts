@@ -128,6 +128,13 @@ function stats(field: Float64Array, p: Params, iterations: number, time: number)
         if(y===0) netBoundaryHeatRate+=q*(x===0||x===p.nx-1?dx/2:dx);
         if(y===p.ny-1) netBoundaryHeatRate+=q*(x===0||x===p.nx-1?dx/2:dx);
       }
+      if (time > 0 && ((p.fluidVelocityX??0)!==0 || (p.fluidVelocityY??0)!==0)) {
+        const {dx,dy}=geometry(p,x,y), cap=localRhoCp(p,x,y);
+        if(x===0 && (p.fluidVelocityX??0)<0) netBoundaryHeatRate+=cap*-(p.fluidVelocityX??0)*(temperature-p.ambient)*(y===0||y===p.ny-1?dy/2:dy);
+        if(x===p.nx-1 && (p.fluidVelocityX??0)>0) netBoundaryHeatRate+=cap*(p.fluidVelocityX??0)*(temperature-p.ambient)*(y===0||y===p.ny-1?dy/2:dy);
+        if(y===0 && (p.fluidVelocityY??0)<0) netBoundaryHeatRate+=cap*-(p.fluidVelocityY??0)*(temperature-p.ambient)*(x===0||x===p.nx-1?dx/2:dx);
+        if(y===p.ny-1 && (p.fluidVelocityY??0)>0) netBoundaryHeatRate+=cap*(p.fluidVelocityY??0)*(temperature-p.ambient)*(x===0||x===p.nx-1?dx/2:dx);
+      }
       if (p.edge === 2) {
         const { dx, dy } = geometry(p, x, y);
         if (x === 0) netBoundaryHeatRate += p.h * (y === 0 || y === p.ny - 1 ? dy / 2 : dy) * (temperature - p.ambient);
