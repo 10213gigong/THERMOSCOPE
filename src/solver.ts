@@ -120,14 +120,6 @@ function stats(field: Float64Array, p: Params, iterations: number, time: number)
       energy += localRhoCp(p,x,y) * (temperature - p.initial) * c.v;
       if (!isFixed(p, x, y)) generatedHeatRate += source(p, x, y) * c.v;
 
-      if (p.radiation && (x===0||x===nx-1||y===0||y===ny-1)) {
-        const tk=t+273.15, ta=p.ambient+273.15, q=(p.emissivity??0.8)*SIGMA*(tk**4-ta**4);
-        const {dx,dy}=geometry(p,x,y);
-        if(x===0) flux-=q*(y===0||y===ny-1?dy/2:dy);
-        if(x===nx-1) flux-=q*(y===0||y===ny-1?dy/2:dy);
-        if(y===0) flux-=q*(x===0||x===nx-1?dx/2:dx);
-        if(y===ny-1) flux-=q*(x===0||x===nx-1?dx/2:dx);
-      }
       if (p.radiation && (x===0||x===p.nx-1||y===0||y===p.ny-1)) {
         const tk=temperature+273.15, ta=p.ambient+273.15, q=(p.emissivity??0.8)*SIGMA*(tk**4-ta**4);
         const {dx,dy}=geometry(p,x,y);
@@ -184,6 +176,14 @@ export function solve(p: Params): Result {
       if (x < nx - 1) flux += c.gR * (a[i + 1] - t);
       if (y > 0) flux += c.gU * (a[i - nx] - t);
       if (y < ny - 1) flux += c.gD * (a[i + nx] - t);
+      if (p.radiation && (x===0||x===nx-1||y===0||y===ny-1)) {
+        const tk=t+273.15, ta=p.ambient+273.15, q=(p.emissivity??0.8)*SIGMA*(tk**4-ta**4);
+        const {dx,dy}=geometry(p,x,y);
+        if(x===0) flux-=q*(y===0||y===ny-1?dy/2:dy);
+        if(x===nx-1) flux-=q*(y===0||y===ny-1?dy/2:dy);
+        if(y===0) flux-=q*(x===0||x===nx-1?dx/2:dx);
+        if(y===ny-1) flux-=q*(x===0||x===nx-1?dx/2:dx);
+      }
       if (p.edge === 2) {
         const { dx, dy } = geometry(p, x, y);
         if (x === 0) flux += p.h * (y === 0 || y === ny - 1 ? dy / 2 : dy) * (p.ambient - t);
@@ -193,6 +193,7 @@ export function solve(p: Params): Result {
       }
       // Conservative first-order upwind advection for prescribed in-plane fluid velocity.
       const cap=localRhoCp(p,x,y), vx=p.fluidVelocityX??0, vy=p.fluidVelocityY??0;
+      const {dx,dy}=geometry(p,x,y);
       const ax=cap*Math.abs(vx)*(y===0||y===ny-1?dy/2:dy), ay=cap*Math.abs(vy)*(x===0||x===nx-1?dx/2:dx);
       if(vx>0) flux+=ax*(x>0?a[i-1]-t:p.ambient-t); else if(vx<0) flux+=ax*(x<nx-1?a[i+1]-t:p.ambient-t);
       if(vy>0) flux+=ay*(y>0?a[i-nx]-t:p.ambient-t); else if(vy<0) flux+=ay*(y<ny-1?a[i+nx]-t:p.ambient-t);
