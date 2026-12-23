@@ -14,6 +14,7 @@ export type Result = {
   field: Float64Array; min: number; max: number; avg: number;
   maxX: number; maxY: number; time: number; iterations: number;
   energy: number;
+  storageRate: number;
   generatedHeatRate: number;
   netBoundaryHeatRate: number;
   heatBalanceResidual: number;
@@ -117,7 +118,7 @@ function stats(field: Float64Array, p: Params, iterations: number, time: number)
       if (temperature > max) { max = temperature; maxX = x; maxY = y; }
       weightedTemperature += temperature * c.v;
       totalVolume += c.v;
-      energy += localRhoCp(p,x,y) * (temperature - p.initial) * c.v;
+      if (!isFixed(p, x, y)) energy += localRhoCp(p,x,y) * (temperature - p.initial) * c.v;
       if (!isFixed(p, x, y)) generatedHeatRate += source(p, x, y) * c.v;
 
       if (p.radiation && (x===0||x===p.nx-1||y===0||y===p.ny-1)) {
@@ -153,8 +154,10 @@ function stats(field: Float64Array, p: Params, iterations: number, time: number)
 
   return {
     field, min, max, avg: weightedTemperature / totalVolume, maxX, maxY,
-    time, iterations, energy, generatedHeatRate, netBoundaryHeatRate,
-    heatBalanceResidual: generatedHeatRate - netBoundaryHeatRate
+    time, iterations, energy,
+    storageRate: time > 0 ? energy / time : 0,
+    generatedHeatRate, netBoundaryHeatRate,
+    heatBalanceResidual: generatedHeatRate - netBoundaryHeatRate - (time > 0 ? energy / time : 0)
   };
 }
 
