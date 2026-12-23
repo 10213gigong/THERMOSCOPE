@@ -32,4 +32,17 @@ describe('discrete heat balance diagnostics',()=>{
   const r=solve({...base,edge:2,steps:100});
   expect(r.heatBalanceResidual).toBeCloseTo(r.generatedHeatRate-r.netBoundaryHeatRate,8);
  });
+
+ it('shows grid-refinement consistency for a uniformly heated plate',()=>{
+  const grids=[{nx:21,ny:15},{nx:41,ny:29},{nx:81,ny:57}];
+  const results=grids.map(g=>solveSteady({...base,...g,sourceX:50,sourceY:50,sourceW:100,sourceH:100}));
+  const coarseToMedium=Math.abs(results[1].max-results[0].max);
+  const mediumToFine=Math.abs(results[2].max-results[1].max);
+  const temperatureRise=results[2].max-base.ambient;
+  expect(temperatureRise).toBeGreaterThan(0);
+  expect(mediumToFine).toBeLessThan(temperatureRise*0.02);
+  expect(Math.abs(results[2].heatBalanceResidual)).toBeLessThan(results[2].generatedHeatRate*0.005);
+  expect(results.every(r=>Number.isFinite(r.max)&&Number.isFinite(r.avg))).toBe(true);
+ });
+
 });
