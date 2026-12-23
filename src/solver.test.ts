@@ -6,5 +6,6 @@ describe('THERMOSCOPE heat solver',()=>{
  it('solves a convective steady boundary with finite temperatures',()=>{const r=solveSteady({...base,edge:2});expect(Number.isFinite(r.max)).toBe(true);expect(r.max).toBeGreaterThan(base.ambient);expect(r.min).toBeGreaterThanOrEqual(base.ambient-1e-4);});
  it('rejects a steady insulated model without a heat sink',()=>{expect(()=>solveSteady({...base,edge:0})).toThrow(/단열/);});
  it('raises temperature in a transient heating case',()=>{const r=solve({...base,edge:2,steps:100});expect(r.max).toBeGreaterThan(base.initial);expect(r.time).toBeCloseTo(.01,8);});
- it('concentrates heating in the configured source region',()=>{const r=solve({...base,edge:2,steps:100});const center=r.field[Math.floor(base.ny/2)*base.nx+Math.floor(base.nx/2)],corner=r.field[0];expect(center).toBeGreaterThan(corner);});\n it('rejects an unstable time step',()=>{expect(()=>solve({...base,dt:10})).toThrow(/불안정/);});
+ it('concentrates heating in the configured source region',()=>{const r=solve({...base,edge:2,steps:100});const center=r.field[Math.floor(base.ny/2)*base.nx+Math.floor(base.nx/2)],corner=r.field[0];expect(center).toBeGreaterThan(corner);});
+ it('rejects an unstable time step',()=>{expect(()=>solve({...base,dt:10})).toThrow(/불안정/);});
 });
