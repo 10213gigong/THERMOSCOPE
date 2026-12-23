@@ -106,6 +106,16 @@ function source(p: Params, x: number, y: number) {
     py >= p.sourceY - p.sourceH / 2 && py <= p.sourceY + p.sourceH / 2 ? p.power : 0;
 }
 
+function storedEnergy(field: Float64Array, p: Params) {
+  let energy = 0;
+  for (let y = 0; y < p.ny; y++) for (let x = 0; x < p.nx; x++) {
+    if (isFixed(p, x, y)) continue;
+    const i = y * p.nx + x;
+    energy += localRhoCp(p, x, y) * (field[i] - p.initial) * geometry(p, x, y).v;
+  }
+  return energy;
+}
+
 function stats(field: Float64Array, p: Params, iterations: number, time: number): Result {
   let min = Infinity, max = -Infinity, maxX = 0, maxY = 0;
   let weightedTemperature = 0, totalVolume = 0, energy = 0;
@@ -179,7 +189,9 @@ export function solve(p: Params, onProgress?: (progress: SolverProgress) => void
   if (dt > stable) throw new Error('시간 간격이 불안정합니다. 현재 조건에서 Δt를 ' + stable.toExponential(3) + '초 이하로 낮추십시오.');
 
   const progressInterval = Math.max(1, Math.floor(steps / 100));
+  let previousField: Float64Array | null = null;
   for (let n = 0; n < steps; n++) {
+    if (n === steps - 1) previousField = a.slice();
     for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) {
       const i = y * nx + x;
       if (isFixed(p, x, y)) { b[i] = p.ambient; continue; }
@@ -215,7 +227,14 @@ export function solve(p: Params, onProgress?: (progress: SolverProgress) => void
     [a, b] = [b, a];
     if (onProgress && ((n + 1) % progressInterval === 0 || n + 1 === steps)) onProgress({ completed: n + 1, total: steps });
   }
-  return stats(a, p, steps, steps * dt);
+  const result = stats(a, p, steps, steps * dt);
+  // Use the final-step dE/dt, not the run-average E/t, so the transient
+  // heat-balance diagnostic compares quantities at the same simulation time.
+  if (previousField) {
+    result.storageRate = (result.energy - storedEnergy(previousField, p)) / dt;
+    result.heatBalanceResidual = result.generatedHeatRate - result.netBoundaryHeatRate - result.storageRate;
+  }
+  return result;
 }
 
 export type SteadyOptions = { maxIterations?: number; residualTolerance?: number };
