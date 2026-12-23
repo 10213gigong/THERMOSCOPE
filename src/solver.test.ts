@@ -1,0 +1,10 @@
+import {describe,expect,it} from 'vitest';
+import {solve,solveSteady,type Params} from './solver';
+const base:Params={nx:21,ny:15,width:.1,height:.06,k:180,rho:2700,cp:900,power:80000,ambient:25,initial:25,dt:.0001,steps:100,edge:1,h:12};
+describe('THERMOSCOPE heat solver',()=>{
+ it('keeps fixed-temperature boundaries at ambient temperature',()=>{const r=solveSteady(base);for(let x=0;x<base.nx;x++){expect(r.field[x]).toBeCloseTo(base.ambient,5);expect(r.field[(base.ny-1)*base.nx+x]).toBeCloseTo(base.ambient,5);}for(let y=0;y<base.ny;y++){expect(r.field[y*base.nx]).toBeCloseTo(base.ambient,5);expect(r.field[y*base.nx+base.nx-1]).toBeCloseTo(base.ambient,5);}expect(r.max).toBeGreaterThan(base.ambient);});
+ it('solves a convective steady boundary with finite temperatures',()=>{const r=solveSteady({...base,edge:2});expect(Number.isFinite(r.max)).toBe(true);expect(r.max).toBeGreaterThan(base.ambient);expect(r.min).toBeGreaterThanOrEqual(base.ambient-1e-4);});
+ it('rejects a steady insulated model without a heat sink',()=>{expect(()=>solveSteady({...base,edge:0})).toThrow(/단열/);});
+ it('raises temperature in a transient heating case',()=>{const r=solve({...base,edge:2,steps:100});expect(r.max).toBeGreaterThan(base.initial);expect(r.time).toBeCloseTo(.01,8);});
+ it('rejects an unstable time step',()=>{expect(()=>solve({...base,dt:10})).toThrow(/불안정/);});
+});
