@@ -155,7 +155,7 @@ export function solveSteady(p: Params): Result {
   // equation imbalance, especially with over-relaxation.
   // A micro-kelvin residual is unnecessarily strict for this engineering
   // preview and caused long CPU-bound runs on ordinary devices.
-  const residualTolerance = 1e-6;
+  const residualTolerance = 1e-8;
   const maxIterations = 20000;
   const residualCheckInterval = 10;
   const omega = 1.85;
