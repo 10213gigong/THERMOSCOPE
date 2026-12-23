@@ -1,12 +1,13 @@
-import { solve, solveSteady, type Params, type Result } from './solver';
+import { solve, solveSteady, type Params, type Result, type SolverProgress } from './solver';
 
 type Request = { params: Params; mode: 'steady' | 'transient'; settings?: { maxIterations?: number; residualTolerance?: number } };
-type Response = { result?: Result; error?: string };
+type Response = { result?: Result; error?: string; progress?: SolverProgress };
 
 self.onmessage = (event: MessageEvent<Request>) => {
   const { params, mode, settings } = event.data;
   try {
-    const result: Result = mode === 'steady' ? solveSteady(params, settings) : solve(params);
+    const report = (progress: SolverProgress) => self.postMessage({ progress } satisfies Response);
+    const result: Result = mode === 'steady' ? solveSteady(params, settings, report) : solve(params, report);
     const response: Response = { result };
     self.postMessage(response);
   } catch (error) {
