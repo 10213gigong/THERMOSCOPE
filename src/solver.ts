@@ -7,7 +7,7 @@ export type Params = {
 };
 
 export type Result = {
-  field: Float32Array; min: number; max: number; avg: number;
+  field: Float64Array; min: number; max: number; avg: number;
   maxX: number; maxY: number; time: number; iterations: number;
   energy: number;
   generatedHeatRate: number;
@@ -67,7 +67,7 @@ function source(p: Params, x: number, y: number) {
     py >= p.sourceY - p.sourceH / 2 && py <= p.sourceY + p.sourceH / 2 ? p.power : 0;
 }
 
-function stats(field: Float32Array, p: Params, iterations: number, time: number): Result {
+function stats(field: Float64Array, p: Params, iterations: number, time: number): Result {
   let min = Infinity, max = -Infinity, maxX = 0, maxY = 0;
   let weightedTemperature = 0, totalVolume = 0, energy = 0;
   let generatedHeatRate = 0, netBoundaryHeatRate = 0;
@@ -82,7 +82,6 @@ function stats(field: Float32Array, p: Params, iterations: number, time: number)
       energy += p.rho * p.cp * (temperature - p.initial) * c.v;
       if (!isFixed(p, x, y)) generatedHeatRate += source(p, x, y) * c.v;
 
-      // Positive values mean heat leaves the plate through its boundary.
       if (p.edge === 2) {
         const { dx, dy } = geometry(p, x, y);
         if (x === 0) netBoundaryHeatRate += p.h * (y === 0 || y === p.ny - 1 ? dy / 2 : dy) * (temperature - p.ambient);
@@ -109,7 +108,8 @@ function stats(field: Float32Array, p: Params, iterations: number, time: number)
 export function solve(p: Params): Result {
   validate(p);
   const { nx, ny, rho, cp, dt, steps } = p;
-  let a = new Float32Array(nx * ny).fill(p.initial), b = new Float32Array(nx * ny), maxRate = 0;
+  // Float64 avoids rounding away small temperature increments during time integration.
+  let a = new Float64Array(nx * ny).fill(p.initial), b = new Float64Array(nx * ny), maxRate = 0;
   for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) {
     if (isFixed(p, x, y)) continue;
     const c = coefficients(p, x, y);
@@ -146,7 +146,8 @@ export function solveSteady(p: Params): Result {
   validate(p);
   if (p.edge === 0) throw new Error('모든 경계가 단열이면 열이 빠져나갈 경로가 없어 정상상태 해가 유일하게 정해지지 않습니다. 온도 고정 또는 대류 경계를 선택하십시오.');
   const { nx, ny } = p;
-  const t = new Float32Array(nx * ny).fill(p.initial);
+  // Float64 is required: Float32 cannot reliably satisfy sub-microkelvin update tolerances near room temperature.
+  const t = new Float64Array(nx * ny).fill(p.initial);
   for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) if (isFixed(p, x, y)) t[y * nx + x] = p.ambient;
 
   let iter = 0, err = Infinity;
