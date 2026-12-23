@@ -1,4 +1,4 @@
-type Props={field:Float32Array;nx:number;row:number;width:number;yPosition:number};
+type Props={field:Float64Array;nx:number;row:number;width:number;yPosition:number};
 export default function ProfileChart({field,nx,row,width,yPosition}:Props){
   const values=Array.from({length:nx},(_,x)=>field[row*nx+x]);
   const min=Math.min(...values),max=Math.max(...values),span=Math.max(max-min,0.01);
