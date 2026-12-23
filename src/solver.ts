@@ -153,7 +153,7 @@ export function solveSteady(p: Params): Result {
   // Judge convergence from the discrete equation residual, not only the
   // size of the last temperature update. A small update can hide a remaining
   // equation imbalance, especially with over-relaxation.
-  const residualTolerance = 1e-7;
+  const residualTolerance = 1e-9;
   const maxIterations = 100000;
   const omega = 1.85;
   let iter = 0, maxResidual = Infinity;
