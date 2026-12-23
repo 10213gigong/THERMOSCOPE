@@ -1,10 +1,10 @@
-type Props={field:Float32Array;nx:number;row:number;width:number};
-export default function ProfileChart({field,nx,row,width}:Props){
+type Props={field:Float32Array;nx:number;row:number;width:number;yPosition:number};
+export default function ProfileChart({field,nx,row,width,yPosition}:Props){
   const values=Array.from({length:nx},(_,x)=>field[row*nx+x]);
   const min=Math.min(...values),max=Math.max(...values),span=Math.max(max-min,0.01);
   const points=values.map((value,x)=>`${40+x/(nx-1)*500},${14+(max-value)/span*112}`).join(' ');
   return <div className="profile-chart">
-    <div className="profile-heading"><strong>중앙 단면 온도 프로파일</strong><span>Y = ${(row/(Math.max(1,field.length/nx-1))*width*0+row).toFixed(0)} GRID · X 방향</span></div>
+    <div className="profile-heading"><strong>중앙 단면 온도 프로파일</strong><span>Y = ${yPosition.toFixed(1)} mm · X 방향</span></div>
     <svg viewBox="0 0 580 160" role="img" aria-label="최고 온도 위치 행의 X 방향 온도 분포">
       <line x1="40" y1="14" x2="40" y2="126" className="chart-axis"/>
       <line x1="40" y1="126" x2="540" y2="126" className="chart-axis"/>
