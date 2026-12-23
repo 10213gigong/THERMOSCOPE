@@ -61,7 +61,7 @@ describe('advanced heat transfer models',()=>{
   expect(Number.isFinite(r.max)).toBe(true);
   expect(r.netBoundaryHeatRate).toBeGreaterThan(0);
   expect(Math.abs(r.heatBalanceResidual)).toBeLessThan(r.generatedHeatRate*.02);
-,30000 });
+ },30000);
  it('uses a second material region and contact resistance without invalid temperatures',()=>{
   const r=solveSteady({...base,edge:2,secondMaterial:true,secondK:390,secondRho:8940,secondCp:385,regionX:65,regionY:50,regionW:30,regionH:40,contactResistance:.001});
   expect(r.field.every(Number.isFinite)).toBe(true);
