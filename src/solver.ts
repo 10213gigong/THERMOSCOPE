@@ -142,7 +142,9 @@ export function solve(p: Params): Result {
   return stats(a, p, steps, steps * dt);
 }
 
-export function solveSteady(p: Params): Result {
+export type SteadyOptions = { maxIterations?: number; residualTolerance?: number };
+
+export function solveSteady(p: Params, options: SteadyOptions = {}): Result {
   validate(p);
   if (p.edge === 0) throw new Error('모든 경계가 단열이면 열이 빠져나갈 경로가 없어 정상상태 해가 유일하게 정해지지 않습니다. 온도 고정 또는 대류 경계를 선택하십시오.');
   const { nx, ny } = p;
@@ -155,8 +157,12 @@ export function solveSteady(p: Params): Result {
   // equation imbalance, especially with over-relaxation.
   // A micro-kelvin residual is unnecessarily strict for this engineering
   // preview and caused long CPU-bound runs on ordinary devices.
-  const residualTolerance = 1e-8;
-  const maxIterations = 100000;
+  const residualTolerance = options.residualTolerance ?? 1e-8;
+  const maxIterations = options.maxIterations ?? 100000;
+  if (!Number.isFinite(residualTolerance) || residualTolerance < 1e-10 || residualTolerance > 1e-3)
+    throw new Error('수렴 허용 오차는 1e-10~1e-3 범위여야 합니다.');
+  if (!Number.isInteger(maxIterations) || maxIterations < 100 || maxIterations > 500000)
+    throw new Error('최대 반복 횟수는 100~500000 범위의 정수여야 합니다.');
   const residualCheckInterval = 10;
   const omega = 1.85;
   let iter = 0, maxResidual = Infinity;
