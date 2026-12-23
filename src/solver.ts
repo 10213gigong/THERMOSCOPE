@@ -249,7 +249,7 @@ export function solveSteady(p: Params, options: SteadyOptions = {}): Result {
     maxResidual = 0;
     for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) {
       if (isFixed(p, x, y)) continue;
-      const i = y * nx + x, c = coefficients(p, x, y);
+      const i = y * nx + x, c = coefficients(p, x, y, t);
       if (c.sum === 0) continue;
       let rhs = c.rhs + source(p, x, y) * c.v;
       if (x > 0) rhs += c.gL * t[i - 1];
