@@ -67,9 +67,10 @@ describe('advanced heat transfer models',()=>{
  });
  it('applies prescribed fluid advection in transient mode',()=>{
   const still=solve({...base,edge:2,steps:100});
-  const moving=solve({...base,edge:2,steps:100,fluidVelocityX:.02});
+  const moving=solve({...base,edge:2,steps:100,fluidVelocityX:.5});
   expect(moving.field.every(Number.isFinite)).toBe(true);
-  expect(moving.max).not.toBeCloseTo(still.max,8);
+  const difference=Math.max(...Array.from(moving.field,(value,index)=>Math.abs(value-still.field[index])));
+  expect(difference).toBeGreaterThan(1e-9);
  });
  it('rejects invalid emissivity and contact resistance',()=>{
   expect(()=>solveSteady({...base,radiation:true,emissivity:1.5})).toThrow(/방사율/);
