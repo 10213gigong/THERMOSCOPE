@@ -120,6 +120,22 @@ function stats(field: Float64Array, p: Params, iterations: number, time: number)
       energy += localRhoCp(p,x,y) * (temperature - p.initial) * c.v;
       if (!isFixed(p, x, y)) generatedHeatRate += source(p, x, y) * c.v;
 
+      if (p.radiation && (x===0||x===nx-1||y===0||y===ny-1)) {
+        const tk=t+273.15, ta=p.ambient+273.15, q=(p.emissivity??0.8)*SIGMA*(tk**4-ta**4);
+        const {dx,dy}=geometry(p,x,y);
+        if(x===0) flux-=q*(y===0||y===ny-1?dy/2:dy);
+        if(x===nx-1) flux-=q*(y===0||y===ny-1?dy/2:dy);
+        if(y===0) flux-=q*(x===0||x===nx-1?dx/2:dx);
+        if(y===ny-1) flux-=q*(x===0||x===nx-1?dx/2:dx);
+      }
+      if (p.radiation && (x===0||x===p.nx-1||y===0||y===p.ny-1)) {
+        const tk=temperature+273.15, ta=p.ambient+273.15, q=(p.emissivity??0.8)*SIGMA*(tk**4-ta**4);
+        const {dx,dy}=geometry(p,x,y);
+        if(x===0) netBoundaryHeatRate+=q*(y===0||y===p.ny-1?dy/2:dy);
+        if(x===p.nx-1) netBoundaryHeatRate+=q*(y===0||y===p.ny-1?dy/2:dy);
+        if(y===0) netBoundaryHeatRate+=q*(x===0||x===p.nx-1?dx/2:dx);
+        if(y===p.ny-1) netBoundaryHeatRate+=q*(x===0||x===p.nx-1?dx/2:dx);
+      }
       if (p.edge === 2) {
         const { dx, dy } = geometry(p, x, y);
         if (x === 0) netBoundaryHeatRate += p.h * (y === 0 || y === p.ny - 1 ? dy / 2 : dy) * (temperature - p.ambient);
@@ -153,6 +169,8 @@ export function solve(p: Params): Result {
     const c = coefficients(p, x, y, a);
     maxRate = Math.max(maxRate, c.sum / (localRhoCp(p,x,y) * c.v));
   }
+  const advectionRate=Math.abs(p.fluidVelocityX??0)/(p.width/(nx-1))+Math.abs(p.fluidVelocityY??0)/(p.height/(ny-1));
+  maxRate+=advectionRate;
   const stable = maxRate > 0 ? 0.9 / maxRate : Infinity;
   if (dt > stable) throw new Error('시간 간격이 불안정합니다. 현재 조건에서 Δt를 ' + stable.toExponential(3) + '초 이하로 낮추십시오.');
 
