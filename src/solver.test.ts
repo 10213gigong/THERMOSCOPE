@@ -12,3 +12,5 @@ describe('THERMOSCOPE heat solver',()=>{
 });
 import {MATERIALS} from './materials';
 describe('material presets',()=>{it('provides positive thermal properties for every preset',()=>{expect(MATERIALS.length).toBeGreaterThanOrEqual(5);for(const m of MATERIALS){expect(m.k).toBeGreaterThan(0);expect(m.rho).toBeGreaterThan(0);expect(m.cp).toBeGreaterThan(0);}});});
+
+describe('result diagnostics',()=>{it('reports the hottest grid location in physical coordinates',()=>{const r=solveSteady(base);expect(r.maxX).toBeGreaterThanOrEqual(0);expect(r.maxX).toBeLessThan(base.nx);expect(r.maxY).toBeGreaterThanOrEqual(0);expect(r.maxY).toBeLessThan(base.ny);expect(r.field[r.maxY*base.nx+r.maxX]).toBe(r.max);});it('keeps the volume-weighted average within the field range',()=>{const r=solveSteady(base);expect(r.avg).toBeGreaterThanOrEqual(r.min);expect(r.avg).toBeLessThanOrEqual(r.max);});});
