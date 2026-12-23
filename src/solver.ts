@@ -231,7 +231,7 @@ export function solveSteady(p: Params, options: SteadyOptions = {}, onProgress?:
   // A micro-kelvin residual is unnecessarily strict for this engineering
   // preview and caused long CPU-bound runs on ordinary devices.
   const residualTolerance = options.residualTolerance ?? 1e-8;
-  const maxIterations = options.maxIterations ?? 50000;
+  const maxIterations = options.maxIterations ?? 500000;
   if (!Number.isFinite(residualTolerance) || residualTolerance < 1e-10 || residualTolerance > 1e-3)
     throw new Error('수렴 허용 오차는 1e-10~1e-3 범위여야 합니다.');
   if (!Number.isInteger(maxIterations) || maxIterations < 100 || maxIterations > 500000)
@@ -243,7 +243,7 @@ export function solveSteady(p: Params, options: SteadyOptions = {}, onProgress?:
   const coefficientCache = cacheCoefficients
     ? Array.from({ length: nx * ny }, (_, i) => coefficients(p, i % nx, Math.floor(i / nx)))
     : null;
-  const omega = 1.7;
+  const omega = 1.5;
   let iter = 0, maxResidual = Infinity;
   for (; iter < maxIterations && maxResidual > residualTolerance; iter++) {
     for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) {
