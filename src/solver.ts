@@ -112,7 +112,7 @@ function stats(field: Float64Array, p: Params, iterations: number, time: number)
 
   for (let y = 0; y < p.ny; y++) {
     for (let x = 0; x < p.nx; x++) {
-      const i = y * p.nx + x, temperature = field[i], c = coefficients(p, x, y);
+      const i = y * p.nx + x, temperature = field[i], c = coefficients(p, x, y, field);
       min = Math.min(min, temperature);
       if (temperature > max) { max = temperature; maxX = x; maxY = y; }
       weightedTemperature += temperature * c.v;
@@ -230,7 +230,7 @@ export function solveSteady(p: Params, options: SteadyOptions = {}): Result {
   for (; iter < maxIterations && maxResidual > residualTolerance; iter++) {
     for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) {
       if (isFixed(p, x, y)) continue;
-      const i = y * nx + x, c = coefficients(p, x, y);
+      const i = y * nx + x, c = coefficients(p, x, y, t);
       if (c.sum === 0) continue;
       const old = t[i];
       let rhs = c.rhs + source(p, x, y) * c.v;
