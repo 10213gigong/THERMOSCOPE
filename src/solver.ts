@@ -153,8 +153,11 @@ export function solveSteady(p: Params): Result {
   // Judge convergence from the discrete equation residual, not only the
   // size of the last temperature update. A small update can hide a remaining
   // equation imbalance, especially with over-relaxation.
-  const residualTolerance = 1e-9;
-  const maxIterations = 100000;
+  // A micro-kelvin residual is unnecessarily strict for this engineering
+  // preview and caused long CPU-bound runs on ordinary devices.
+  const residualTolerance = 1e-6;
+  const maxIterations = 20000;
+  const residualCheckInterval = 10;
   const omega = 1.85;
   let iter = 0, maxResidual = Infinity;
   for (; iter < maxIterations && maxResidual > residualTolerance; iter++) {
@@ -168,11 +171,13 @@ export function solveSteady(p: Params): Result {
       if (x < nx - 1) rhs += c.gR * t[i + 1];
       if (y > 0) rhs += c.gU * t[i - nx];
       if (y < ny - 1) rhs += c.gD * t[i + nx];
-      // Successive over-relaxation accelerates low-frequency error modes.
       const gaussSeidelValue = rhs / c.sum;
       t[i] = old + omega * (gaussSeidelValue - old);
     }
 
+    // Residual evaluation is another full grid traversal. Run it periodically
+    // instead of doubling the work on every SOR iteration.
+    if ((iter + 1) % residualCheckInterval !== 0 && iter + 1 < maxIterations) continue;
     maxResidual = 0;
     for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) {
       if (isFixed(p, x, y)) continue;
