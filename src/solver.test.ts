@@ -9,3 +9,5 @@ describe('THERMOSCOPE heat solver',()=>{
  it('concentrates heating in the configured source region',()=>{const r=solve({...base,edge:2,steps:100});const center=r.field[Math.floor(base.ny/2)*base.nx+Math.floor(base.nx/2)],corner=r.field[0];expect(center).toBeGreaterThan(corner);});
  it('rejects an unstable time step',()=>{expect(()=>solve({...base,dt:10})).toThrow(/불안정/);});
 });
+import {MATERIALS} from './materials';
+describe('material presets',()=>{it('provides positive thermal properties for every preset',()=>{expect(MATERIALS.length).toBeGreaterThanOrEqual(5);for(const m of MATERIALS){expect(m.k).toBeGreaterThan(0);expect(m.rho).toBeGreaterThan(0);expect(m.cp).toBeGreaterThan(0);}});});
