@@ -1,0 +1,50 @@
+name: Dependency security update
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 3 * * 1"
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: dependency-security-update
+  cancel-in-progress: false
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Generate and safely update lockfile
+        run: |
+          npm install --package-lock-only --ignore-scripts
+          npm audit fix --package-lock-only --ignore-scripts
+      - name: Install exact locked dependencies
+        run: npm ci
+      - name: Run security audit
+        run: npm audit --json > audit-report.json || true
+      - name: Test and build
+        run: |
+          npm test
+          npm run build
+      - name: Commit lockfile
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json
+          if git diff --cached --quiet; then
+            echo "No lockfile changes."
+          else
+            git commit -m "chore(security): update npm dependency lockfile [skip ci]"
+            git push
+          fi
+      - name: Upload audit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: npm-security-audit
+          path: audit-report.json
+          if-no-files-found: ignore
