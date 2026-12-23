@@ -47,3 +47,32 @@ describe('discrete heat balance diagnostics',()=>{
  });
 
 });
+
+describe('advanced heat transfer models',()=>{
+ it('converges with radiative cooling and an otherwise insulated boundary',()=>{
+  const r=solveSteady({...base,edge:0,radiation:true,emissivity:.85});
+  expect(Number.isFinite(r.max)).toBe(true);
+  expect(r.netBoundaryHeatRate).toBeGreaterThan(0);
+  expect(Math.abs(r.heatBalanceResidual)).toBeLessThan(r.generatedHeatRate*.02);
+ });
+ it('uses a second material region and contact resistance without invalid temperatures',()=>{
+  const r=solveSteady({...base,edge:2,secondMaterial:true,secondK:390,secondRho:8940,secondCp:385,regionX:65,regionY:50,regionW:30,regionH:40,contactResistance:.001});
+  expect(r.field.every(Number.isFinite)).toBe(true);
+  expect(r.max).toBeGreaterThan(base.ambient);
+ });
+ it('applies temperature-dependent conductivity without numerical failure',()=>{
+  const r=solveSteady({...base,edge:2,temperatureCoefficient:.001});
+  expect(r.field.every(Number.isFinite)).toBe(true);
+  expect(r.max).toBeGreaterThan(base.ambient);
+ });
+ it('applies prescribed fluid advection in transient mode',()=>{
+  const still=solve({...base,edge:2,steps:100});
+  const moving=solve({...base,edge:2,steps:100,fluidVelocityX:.02});
+  expect(moving.field.every(Number.isFinite)).toBe(true);
+  expect(moving.max).not.toBeCloseTo(still.max,8);
+ });
+ it('rejects invalid emissivity and contact resistance',()=>{
+  expect(()=>solveSteady({...base,radiation:true,emissivity:1.5})).toThrow(/방사율/);
+  expect(()=>solveSteady({...base,secondMaterial:true,contactResistance:-1})).toThrow(/접촉 열저항/);
+ });
+});
